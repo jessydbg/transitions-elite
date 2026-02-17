@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Blast Performance Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0a1e3d;
+            --primary-light: #1a3456;
+            --accent: #ff6b4a;
+            --accent-light: #ff8569;
+            --success: #34d399;
+            --warning: #fbbf24;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .dashboard-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            margin-bottom: 3rem;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 1.125rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .filters-section {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .filters-title {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .filters-title::before {
+            content: '◆';
+            color: var(--accent);
+            font-size: 1rem;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-label {
+            font-weight: 500;
+            font-size: 0.875rem;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        select, input[type="date"] {
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.9375rem;
+            color: var(--text);
+            background: var(--card-bg);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        select:hover, input[type="date"]:hover {
+            border-color: var(--accent-light);
+        }
+
+        select:focus, input[type="date"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(255, 107, 74, 0.1);
+        }
+
+        .actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        button {
+            padding: 0.875rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+            color: white;
+            box-shadow: 0 4px 14px rgba(255, 107, 74, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 74, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            background: var(--bg);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.8s ease-out both;
+        }
+
+        .metric-card:nth-child(1) { animation-delay: 0.3s; }
+        .metric-card:nth-child(2) { animation-delay: 0.4s; }
+        .metric-card:nth-child(3) { animation-delay: 0.5s; }
+        .metric-card:nth-child(4) { animation-delay: 0.6s; }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent) 0%, var(--accent-light) 100%);
+        }
+
+        .metric-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+        }
+
+        .metric-value {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            line-height: 1;
+        }
+
+        .metric-change {
+            margin-top: 0.75rem;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .metric-change.positive { color: var(--success); }
+        .metric-change.negative { color: var(--accent); }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            animation: fadeInUp 0.8s ease-out 0.7s both;
+        }
+
+        .chart-title {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+        }
+
+        .table-container {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            overflow-x: auto;
+            animation: fadeInUp 0.8s ease-out 0.8s both;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        thead {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tbody tr {
+            transition: background 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background: var(--bg);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+            font-size: 1.125rem;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+            font-size: 1.125rem;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2rem; }
+            .charts-grid { grid-template-columns: 1fr; }
+            .filters-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header>
+            <h1>E-Blast Performance Dashboard</h1>
+            <p class="subtitle">Comprehensive analytics and insights for email marketing campaigns</p>
+        </header>
+
+        <div class="filters-section">
+            <h2 class="filters-title">Filters & Controls</h2>
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label class="filter-label">Date From</label>
+                    <input type="date" id="dateFrom">
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Date To</label>
+                    <input type="date" id="dateTo">
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Vendor</label>
+                    <select id="vendorFilter">
+                        <option value="">All Vendors</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Industry</label>
+                    <select id="industryFilter">
+                        <option value="">All Industries</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Author</label>
+                    <select id="authorFilter">
+                        <option value="">All Authors</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Webinar Type</label>
+                    <select id="webinarTypeFilter">
+                        <option value="">All Types</option>
+                    </select>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="btn-primary" onclick="applyFilters()">Apply Filters</button>
+                <button class="btn-secondary" onclick="resetFilters()">Reset</button>
+            </div>
+        </div>
+
+        <div class="metrics-grid" id="metricsGrid"></div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3 class="chart-title">Performance Over Time</h3>
+                <canvas id="timelineChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3 class="chart-title">Vendor Performance</h3>
+                <canvas id="vendorChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3 class="chart-title">Cost Efficiency Analysis</h3>
+                <canvas id="costChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3 class="chart-title">Conversion Funnel</h3>
+                <canvas id="funnelChart"></canvas>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <h3 class="chart-title">Detailed Campaign Data</h3>
+            <div style="overflow-x: auto;">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Subject Line</th>
+                            <th>Vendor</th>
+                            <th>Industry</th>
+                            <th>Open Rate</th>
+                            <th>CTR</th>
+                            <th>Registers</th>
+                            <th>Attended</th>
+                            <th>Cost</th>
+                            <th>Cost/Reg</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allData = [];
+        let filteredData = [];
+        let charts = {};
+
+        // Load data
+        fetch('eblast_data.json')
+            .then(response => response.json())
+            .then(data => {
+                allData = data;
+                filteredData = data;
+                initializeFilters();
+                updateDashboard();
+            })
+            .catch(error => {
+                console.error('Error loading data:', error);
+                document.querySelector('.dashboard-container').innerHTML = 
+                    '<div class="no-data">Error loading data. Please refresh the page.</div>';
+            });
+
+        function initializeFilters() {
+            const vendors = [...new Set(allData.map(d => d.Vendor).filter(v => v))].sort();
+            const industries = [...new Set(allData.map(d => d.Industry).filter(i => i))].sort();
+            const authors = [...new Set(allData.map(d => d.Author).filter(a => a))].sort();
+            const webinarTypes = [...new Set(allData.map(d => d['Webinar Type']).filter(w => w))].sort();
+
+            populateSelect('vendorFilter', vendors);
+            populateSelect('industryFilter', industries);
+            populateSelect('authorFilter', authors);
+            populateSelect('webinarTypeFilter', webinarTypes);
+
+            // Set default date range
+            const dates = allData.map(d => new Date(d.Date)).filter(d => !isNaN(d));
+            if (dates.length > 0) {
+                const minDate = new Date(Math.min(...dates));
+                const maxDate = new Date(Math.max(...dates));
+                document.getElementById('dateFrom').value = minDate.toISOString().split('T')[0];
+                document.getElementById('dateTo').value = maxDate.toISOString().split('T')[0];
+            }
+        }
+
+        function populateSelect(id, options) {
+            const select = document.getElementById(id);
+            options.forEach(opt => {
+                const option = document.createElement('option');
+                option.value = opt;
+                option.textContent = opt;
+                select.appendChild(option);
+            });
+        }
+
+        function applyFilters() {
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            const vendor = document.getElementById('vendorFilter').value;
+            const industry = document.getElementById('industryFilter').value;
+            const author = document.getElementById('authorFilter').value;
+            const webinarType = document.getElementById('webinarTypeFilter').value;
+
+            filteredData = allData.filter(row => {
+                const rowDate = new Date(row.Date);
+                const matchesDate = (!dateFrom || rowDate >= new Date(dateFrom)) && 
+                                   (!dateTo || rowDate <= new Date(dateTo));
+                const matchesVendor = !vendor || row.Vendor === vendor;
+                const matchesIndustry = !industry || row.Industry === industry;
+                const matchesAuthor = !author || row.Author === author;
+                const matchesWebinarType = !webinarType || row['Webinar Type'] === webinarType;
+
+                return matchesDate && matchesVendor && matchesIndustry && matchesAuthor && matchesWebinarType;
+            });
+
+            updateDashboard();
+        }
+
+        function resetFilters() {
+            document.getElementById('vendorFilter').value = '';
+            document.getElementById('industryFilter').value = '';
+            document.getElementById('authorFilter').value = '';
+            document.getElementById('webinarTypeFilter').value = '';
+            
+            const dates = allData.map(d => new Date(d.Date)).filter(d => !isNaN(d));
+            if (dates.length > 0) {
+                const minDate = new Date(Math.min(...dates));
+                const maxDate = new Date(Math.max(...dates));
+                document.getElementById('dateFrom').value = minDate.toISOString().split('T')[0];
+                document.getElementById('dateTo').value = maxDate.toISOString().split('T')[0];
+            }
+
+            filteredData = allData;
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            updateMetrics();
+            updateCharts();
+            updateTable();
+        }
+
+        function updateMetrics() {
+            const totalCampaigns = filteredData.length;
+            const avgOpenRate = calculateAverage(filteredData, 'Open Rate');
+            const avgCTR = calculateAverage(filteredData, 'Total CTR');
+            const totalRegisters = calculateSum(filteredData, 'Registers');
+            const totalCost = calculateSum(filteredData, 'Cost');
+
+            const metrics = [
+                { label: 'Total Campaigns', value: totalCampaigns.toLocaleString() },
+                { label: 'Avg Open Rate', value: avgOpenRate ? `${avgOpenRate.toFixed(1)}%` : 'N/A' },
+                { label: 'Avg CTR', value: avgCTR ? `${avgCTR.toFixed(1)}%` : 'N/A' },
+                { label: 'Total Registers', value: totalRegisters ? totalRegisters.toLocaleString() : 'N/A' },
+            ];
+
+            const grid = document.getElementById('metricsGrid');
+            grid.innerHTML = metrics.map(m => `
+                <div class="metric-card">
+                    <div class="metric-label">${m.label}</div>
+                    <div class="metric-value">${m.value}</div>
+                </div>
+            `).join('');
+        }
+
+        function calculateAverage(data, field) {
+            const values = data.map(d => d[field]).filter(v => v != null && !isNaN(v));
+            return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+        }
+
+        function calculateSum(data, field) {
+            return data.reduce((sum, d) => sum + (d[field] || 0), 0);
+        }
+
+        function updateCharts() {
+            createTimelineChart();
+            createVendorChart();
+            createCostChart();
+            createFunnelChart();
+        }
+
+        function createTimelineChart() {
+            const ctx = document.getElementById('timelineChart');
+            if (charts.timeline) charts.timeline.destroy();
+
+            const monthlyData = {};
+            filteredData.forEach(row => {
+                const date = new Date(row.Date);
+                const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                if (!monthlyData[key]) {
+                    monthlyData[key] = { opens: [], ctr: [], count: 0 };
+                }
+                if (row['Open Rate']) monthlyData[key].opens.push(row['Open Rate']);
+                if (row['Total CTR']) monthlyData[key].ctr.push(row['Total CTR']);
+                monthlyData[key].count++;
+            });
+
+            const labels = Object.keys(monthlyData).sort();
+            const opensData = labels.map(l => {
+                const values = monthlyData[l].opens;
+                return values.length > 0 ? values.reduce((a, b) => a + b) / values.length : 0;
+            });
+            const ctrData = labels.map(l => {
+                const values = monthlyData[l].ctr;
+                return values.length > 0 ? values.reduce((a, b) => a + b) / values.length : 0;
+            });
+
+            charts.timeline = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Avg Open Rate (%)',
+                        data: opensData,
+                        borderColor: '#ff6b4a',
+                        backgroundColor: 'rgba(255, 107, 74, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Avg CTR (%)',
+                        data: ctrData,
+                        borderColor: '#0a1e3d',
+                        backgroundColor: 'rgba(10, 30, 61, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function createVendorChart() {
+            const ctx = document.getElementById('vendorChart');
+            if (charts.vendor) charts.vendor.destroy();
+
+            const vendorData = {};
+            filteredData.forEach(row => {
+                if (row.Vendor) {
+                    if (!vendorData[row.Vendor]) vendorData[row.Vendor] = 0;
+                    vendorData[row.Vendor]++;
+                }
+            });
+
+            const sorted = Object.entries(vendorData).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+            charts.vendor = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(s => s[0]),
+                    datasets: [{
+                        label: 'Campaigns',
+                        data: sorted.map(s => s[1]),
+                        backgroundColor: 'rgba(255, 107, 74, 0.8)',
+                        borderColor: '#ff6b4a',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function createCostChart() {
+            const ctx = document.getElementById('costChart');
+            if (charts.cost) charts.cost.destroy();
+
+            const data = filteredData
+                .filter(d => d['Cost per Registrant'] && d.Registers)
+                .slice(0, 20);
+
+            charts.cost = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Cost vs Registers',
+                        data: data.map(d => ({
+                            x: d.Registers,
+                            y: d['Cost per Registrant']
+                        })),
+                        backgroundColor: 'rgba(10, 30, 61, 0.6)',
+                        borderColor: '#0a1e3d',
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Registers' }
+                        },
+                        y: {
+                            title: { display: true, text: 'Cost per Registrant ($)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createFunnelChart() {
+            const ctx = document.getElementById('funnelChart');
+            if (charts.funnel) charts.funnel.destroy();
+
+            const totalDelivered = calculateSum(filteredData, 'Delivered');
+            const totalOpens = calculateSum(filteredData, 'Opens');
+            const totalClicks = calculateSum(filteredData, 'Total Clicks');
+            const totalRegisters = calculateSum(filteredData, 'Registers');
+            const totalAttended = calculateSum(filteredData, 'Attended');
+
+            charts.funnel = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Delivered', 'Opens', 'Clicks', 'Registers', 'Attended'],
+                    datasets: [{
+                        label: 'Count',
+                        data: [totalDelivered, totalOpens, totalClicks, totalRegisters, totalAttended],
+                        backgroundColor: [
+                            'rgba(255, 107, 74, 0.9)',
+                            'rgba(255, 107, 74, 0.7)',
+                            'rgba(255, 107, 74, 0.5)',
+                            'rgba(255, 107, 74, 0.3)',
+                            'rgba(255, 107, 74, 0.1)'
+                        ],
+                        borderColor: '#ff6b4a',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function updateTable() {
+            const tbody = document.getElementById('tableBody');
+            const displayData = filteredData.slice(0, 50);
+
+            tbody.innerHTML = displayData.map(row => `
+                <tr>
+                    <td>${row.Date || 'N/A'}</td>
+                    <td>${row['Subject Line'] || 'N/A'}</td>
+                    <td>${row.Vendor || 'N/A'}</td>
+                    <td>${row.Industry || 'N/A'}</td>
+                    <td>${row['Open Rate'] ? row['Open Rate'].toFixed(1) + '%' : 'N/A'}</td>
+                    <td>${row['Total CTR'] ? row['Total CTR'].toFixed(1) + '%' : 'N/A'}</td>
+                    <td>${row.Registers || 'N/A'}</td>
+                    <td>${row.Attended || 'N/A'}</td>
+                    <td>${row.Cost ? '$' + row.Cost.toLocaleString() : 'N/A'}</td>
+                    <td>${row['Cost per Registrant'] ? '$' + row['Cost per Registrant'].toFixed(2) : 'N/A'}</td>
+                </tr>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
